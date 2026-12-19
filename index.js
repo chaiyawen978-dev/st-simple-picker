@@ -36,7 +36,8 @@
     let lastOpen = 0;
     function intercept(e) {
         if (!S().on) return;
-        const sel = e.target?.closest?.('select'); if (!sel || !wanted(sel)) return;
+        const sel = e.target instanceof HTMLSelectElement ? e.target : (e.target?.tagName === 'OPTION' ? e.target.closest('select') : null);
+        if (!sel || !wanted(sel)) return;
         e.preventDefault(); e.stopPropagation();
         if (e.type === 'click' || e.type === 'pointerup' || e.type === 'touchend' || e.type === 'keydown') {
             if (Date.now() - lastOpen < 400) return;
@@ -84,9 +85,10 @@
         root.querySelector('.sp-mask').addEventListener('click', () => close());
         root.querySelector('.sp-list').addEventListener('click', e => { const r = e.target.closest('.sp-row'); if (r) pick(Number(r.dataset.i)); });
         dragClose(root.querySelector('.sp-grab'), root.querySelector('.sp-sheet'));
-        try { history.pushState({ ...(history.state || {}), spPage: true }, ''); pushed = true; } catch (e) { pushed = false; }
-        // 滚到当前选中的那一个
-        const on = root.querySelector('.sp-row.on'); if (on) on.scrollIntoView({ block: 'center' });
+        // 1.0.1：不再动浏览器历史（酒馆把「返回」当成关掉面板，会把你从 API 连接等页面弹回去），也不用 scrollIntoView（会把后面的页面一起滚走）
+        // 只在选择页自己的列表里滚到当前选中的那一个
+        const L = root.querySelector('.sp-list'), on = root.querySelector('.sp-row.on');
+        if (L && on) L.scrollTop = Math.max(0, on.offsetTop - L.offsetTop - (L.clientHeight - on.offsetHeight) / 2);
     }
     let list = [];
     function render(qs) {
@@ -125,9 +127,9 @@
         const r = root; root = null; cur = null;
         document.documentElement.classList.remove('sp-lock');
         r.classList.remove('in'); setTimeout(() => r.remove(), 220);
-        if (pushed && !silent) { pushed = false; try { history.back(); } catch (e) { } } else pushed = false;
+        pushed = false;
     }
-    window.addEventListener('popstate', () => { if (root) { pushed = false; close(true); } });
+    window.addEventListener('popstate', () => { if (root) close(true); });
     document.addEventListener('keydown', e => { if (root && e.key === 'Escape') close(); }, true);
     // 按住顶部小横条往下拖关闭
     function dragClose(h, sheet) {
