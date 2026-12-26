@@ -47,7 +47,7 @@
     function onKey(e) { if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') && e.target?.tagName === 'SELECT') intercept(e); }
 
     /* ---------- 选择页 ---------- */
-    let root = null, cur = null, pushed = false;
+    let root = null, cur = null, pushed = false, openedAt = 0;
     const IC = {
         search: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>',
         x: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
@@ -75,6 +75,11 @@
 <div class="sp-find">${IC.search}<input type="text" class="sp-q" placeholder="搜索名字" autocomplete="off" enterkeyhint="search"><button type="button" class="sp-clr" aria-label="清空">${IC.clr}</button></div>
 <div class="sp-list"></div></div>`;
         document.body.appendChild(root);
+        // 1.0.2：酒馆在 <html> 上监听 touchstart / mousedown，只要按下的地方不在打开的面板里，就把面板（API 连接、预设……）关掉。
+        // 选择页挂在面板外面，所以手指一碰选择页（包括手机在打开后补发的那一下 mousedown），API 面板就被关了、退回聊天页。
+        // 这里让选择页里的按下事件到此为止，不再往上传给酒馆。
+        ['touchstart', 'mousedown', 'pointerdown'].forEach(t => root.addEventListener(t, e => e.stopPropagation()));
+        openedAt = Date.now();
         document.documentElement.classList.add('sp-lock');
         render('');
         void root.offsetHeight; requestAnimationFrame(() => root?.classList.add('in'));
@@ -82,8 +87,8 @@
         q.addEventListener('input', () => { root.classList.toggle('has-q', !!q.value); render(q.value); });
         root.querySelector('.sp-clr').addEventListener('click', () => { q.value = ''; root.classList.remove('has-q'); render(''); q.focus(); });
         root.querySelector('.sp-close').addEventListener('click', () => close());
-        root.querySelector('.sp-mask').addEventListener('click', () => close());
-        root.querySelector('.sp-list').addEventListener('click', e => { const r = e.target.closest('.sp-row'); if (r) pick(Number(r.dataset.i)); });
+        root.querySelector('.sp-mask').addEventListener('click', () => { if (Date.now() - openedAt < 450) return; close(); });
+        root.querySelector('.sp-list').addEventListener('click', e => { if (Date.now() - openedAt < 450) return; /* 打开那一下手机补发的点击不算选择 */ const r = e.target.closest('.sp-row'); if (r) pick(Number(r.dataset.i)); });
         dragClose(root.querySelector('.sp-grab'), root.querySelector('.sp-sheet'));
         // 1.0.1：不再动浏览器历史（酒馆把「返回」当成关掉面板，会把你从 API 连接等页面弹回去），也不用 scrollIntoView（会把后面的页面一起滚走）
         // 只在选择页自己的列表里滚到当前选中的那一个
@@ -126,7 +131,7 @@
         if (!root) return;
         const r = root; root = null; cur = null;
         document.documentElement.classList.remove('sp-lock');
-        r.classList.remove('in'); setTimeout(() => r.remove(), 220);
+        r.classList.remove('in'); setTimeout(() => r.remove(), 450); /* 多留一会儿接住关闭时手机补发的按下，免得落到下面把面板关掉 */
         pushed = false;
     }
     window.addEventListener('popstate', () => { if (root) close(true); });

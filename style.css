@@ -14,7 +14,7 @@
 #sp_root button{-webkit-appearance:none!important;appearance:none!important;cursor:pointer!important;width:auto!important;height:auto!important}
 html.sp-lock,html.sp-lock body{overflow:hidden!important}
 
-#sp_root{position:fixed!important;inset:0!important;z-index:2147483000!important;display:block!important;
+#sp_root{position:fixed!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483000!important;display:block!important;
  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif!important;font-size:15px!important;line-height:1.4!important;color:#1f1f1f!important}
 #sp_root .sp-mask{position:absolute!important;inset:0!important;background-color:rgba(0,0,0,.28)!important;opacity:0!important;transition:opacity .2s!important}
 #sp_root.in .sp-mask{opacity:1!important}
